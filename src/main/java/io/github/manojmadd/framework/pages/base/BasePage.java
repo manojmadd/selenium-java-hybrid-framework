@@ -2,6 +2,7 @@ package io.github.manojmadd.framework.pages.base;
 
 import io.github.manojmadd.framework.config.ConfigManager;
 import io.github.manojmadd.framework.driver.DriverManager;
+import io.github.manojmadd.framework.reporting.StepLogger;
 import io.github.manojmadd.framework.utils.WaitUtils;
 import java.util.List;
 import org.apache.logging.log4j.LogManager;
@@ -43,7 +44,7 @@ public abstract class BasePage {
 
   protected void open(String path) {
     String url = baseUrl() + (path.startsWith("/") ? path : "/" + path);
-    log.info("Open {}", url);
+    StepLogger.info("Open " + url);
     driver.get(url);
     WaitUtils.documentReady(driver);
   }
@@ -57,7 +58,7 @@ public abstract class BasePage {
   }
 
   protected void click(By locator) {
-    log.debug("Click {}", locator);
+    StepLogger.info("Click " + locator);
     try {
       WaitUtils.clickable(driver, locator).click();
     } catch (StaleElementReferenceException e) {
@@ -67,7 +68,10 @@ public abstract class BasePage {
   }
 
   protected void type(By locator, CharSequence text) {
-    log.debug("Type '{}' into {}", text, locator);
+    // never put a secret into the report
+    String shown =
+        locator.toString().toLowerCase().contains("password") ? "********" : text.toString();
+    StepLogger.info("Type '" + shown + "' into " + locator);
     WebElement element = WaitUtils.visible(driver, locator);
     element.click();
     element.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);

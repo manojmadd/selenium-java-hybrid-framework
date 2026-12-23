@@ -26,3 +26,15 @@ Short notes on choices that are not obvious from the code, newest first.
 9. **Where tests run on the author's laptop.** The IDE/assistant shells on this machine block loopback TCP, which the
    JVM uses for NIO pipes on Windows, so Selenium cannot start a driver there; runs happen in a normal terminal. The
    framework itself has no such constraint (CI runners are fine).
+
+## M2
+
+10. **Listeners via `META-INF/services/org.testng.ITestNGListener`.** TestNG loads them with the ServiceLoader, so
+    every suite XML and every IDE run gets reporting and retries without `<listeners>` blocks or `@Listeners`.
+11. **Screenshot in `onTestFailure`, not in `@AfterMethod`.** TestNG runs the listener before the after-method, so
+    the driver is still alive and the capture shows the page exactly as the assertion saw it. The image is embedded
+    as base64 (report is a single portable file) and also saved under `target/screenshots`.
+12. **Retries default to 0.** `-Dretry=1` is set only in CI; a retried failure is logged as a warning ("flaky") so it
+    stays visible. Retrying locally hides timing bugs that should be fixed in the page object.
+13. **Steps logged through `StepLogger`.** Page objects call one helper that writes to Log4j and to the current
+    Extent node; values typed into a password field are masked.
