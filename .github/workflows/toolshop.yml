@@ -1,0 +1,51 @@
+name: Toolshop suites
+
+# Manual only. The public Toolshop (practicesoftwaretesting.com) answers GitHub-hosted runners
+# with a Cloudflare "Just a moment..." challenge, which this framework does not bypass. Run this
+# from a self-hosted runner (label "toolshop") or let Jenkins run the nightly regression.
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: TestNG suite
+        default: smoke
+        type: choice
+        options: [smoke, regression, payments, crossbrowser, bdd]
+      env:
+        description: Environment (dev = with-bugs twin)
+        default: qa
+        type: choice
+        options: [qa, dev, prod]
+      browser:
+        default: chrome
+        type: choice
+        options: [chrome, edge, firefox]
+      runner:
+        description: ubuntu-latest will hit the Cloudflare challenge; use a self-hosted label
+        default: self-hosted
+        type: string
+
+jobs:
+  toolshop:
+    name: ${{ inputs.suite }} on ${{ inputs.browser }} (${{ inputs.env }})
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Run suite
+        run: >
+          ./mvnw -B verify -Dsuite=${{ inputs.suite }} -Denv=${{ inputs.env }}
+          -Dbrowser=${{ inputs.browser }} -Dheadless=true -Dretry=1
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: reports-${{ inputs.suite }}-${{ inputs.browser }}
+          path: |
+            target/reports/**
+            target/screenshots/**
+            target/ledger/**
+            target/surefire-reports/**
+            logs/**
+          retention-days: 14

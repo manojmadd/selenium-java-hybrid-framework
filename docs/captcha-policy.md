@@ -30,3 +30,11 @@ known code. Automation uses the door the application opened on purpose for test 
 - `components/CaptchaComponent`, `exceptions/CaptchaNotAutomatableException`.
 - `pages/local/CaptchaLoginPage`, `OtpPage`, `RegisterWithMathCaptchaPage`.
 - `tests/local/AuthCaptchaTests`, `OtpTests`; feature `captcha_login.feature`.
+
+## Bot-detection challenges are CAPTCHAs too
+
+A Cloudflare "Just a moment..." interstitial, an Akamai or PerimeterX challenge, or a WAF block is the site deciding
+that the client looks automated. The policy above applies unchanged: the framework does not spoof a user agent, patch
+`navigator.webdriver`, use a stealth driver or route through a solver. When a run hits one, the failure line in the
+console log shows the page title, and the fix is to run from a network and browser the site accepts (Jenkins on a
+normal workstation, a self-hosted runner) or to ask the site owner for an allow-list, as a real project would.

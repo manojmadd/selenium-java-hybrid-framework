@@ -118,3 +118,16 @@ Short notes on choices that are not obvious from the code, newest first.
 35. **Grid is optional and declarative.** `docker/docker-compose.grid.yml` brings up hub + Chrome/Edge/Firefox nodes;
     `-Dgrid=true` switches `DriverFactory` to `RemoteWebDriver`, and `UploadUtils` sets a `LocalFileDetector` so file
     uploads still work on a node.
+
+## CI after the first runs
+
+36. **The GitHub gate runs only what a hosted runner can reach honestly.** Run 2 and 3 failed every Toolshop test
+    with the page title `Just a moment...`: Cloudflare challenges headless browsers on datacenter IPs. That is bot
+    detection, and the captcha policy applies to it as it does to a CAPTCHA box: no user-agent games, no stealth
+    drivers, no solver. So `ci.yml` runs the static checks, the local demo pages on Chrome and Firefox and the
+    `@local` Cucumber scenarios, and stays green for the right reasons; the Toolshop suites run where a real browser
+    on a normal network would, from Jenkins (`Jenkinsfile`, nightly regression by timer) or the manual
+    `toolshop.yml` workflow on a self-hosted runner.
+37. **Failures log URL, title and the first words of the page.** The screenshot lives in an artifact that takes a
+    download to see; one `WARN` line in the console log told the Cloudflare story immediately. Cheap evidence first,
+    rich evidence second.

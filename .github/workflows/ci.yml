@@ -1,23 +1,17 @@
 name: UI tests
 
+# The gate every push must pass. It runs only what a GitHub-hosted runner can reach honestly:
+# the static checks and the local demo pages (captcha/OTP/prescription) on Chrome and Firefox,
+# plus the Cucumber scenarios tagged @local. The public Toolshop sits behind a Cloudflare
+# challenge that datacenter IPs do not pass; this framework never bypasses bot detection
+# (docs/captcha-policy.md), so the Toolshop suites run from Jenkins (Jenkinsfile) or by hand
+# through the "Toolshop suites" workflow on a self-hosted runner.
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      suite:
-        description: TestNG suite
-        default: smoke
-        type: choice
-        options: [smoke, regression, payments, captcha, bdd]
-      env:
-        description: Environment (dev = with-bugs twin)
-        default: qa
-        type: choice
-        options: [qa, dev, prod]
-  schedule:
-    - cron: '30 1 * * 1-5'   # 07:00 IST on weekdays: nightly regression
 
 concurrency:
   group: ui-${{ github.ref }}
@@ -33,8 +27,8 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: ./mvnw -q -B -DskipTests verify
 
-  smoke:
-    name: Smoke on ${{ matrix.browser }}
+  local-pages:
+    name: Local pages on ${{ matrix.browser }}
     needs: static-checks
     runs-on: ubuntu-latest
     strategy:
@@ -51,9 +45,7 @@ jobs:
         if: matrix.browser == 'firefox'
       - name: Run suite
         run: >
-          ./mvnw -B verify
-          -Dsuite=${{ github.event.inputs.suite || (github.event_name == 'schedule' && 'regression' || 'smoke') }}
-          -Denv=${{ github.event.inputs.env || 'qa' }}
+          ./mvnw -B verify -Dsuite=captcha -Denv=qa
           -Dbrowser=${{ matrix.browser }} -Dheadless=true -Dretry=1
       - name: Upload reports
         if: always()
@@ -70,11 +62,11 @@ jobs:
       - name: Test summary
         if: always()
         run: |
-          echo "### ${{ matrix.browser }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### captcha suite on ${{ matrix.browser }}" >> "$GITHUB_STEP_SUMMARY"
           grep -o '<testng-results[^>]*>' target/surefire-reports/testng-results.xml >> "$GITHUB_STEP_SUMMARY" || true
 
-  bdd:
-    name: Cucumber scenarios
+  bdd-local:
+    name: Cucumber scenarios (@local)
     needs: static-checks
     runs-on: ubuntu-latest
     steps:
@@ -82,7 +74,9 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: browser-actions/setup-chrome@v2
-      - run: ./mvnw -B verify -Dsuite=bdd -Denv=qa -Dbrowser=chrome -Dheadless=true
+      - run: >
+          ./mvnw -B verify -Dsuite=bdd -Denv=qa -Dbrowser=chrome -Dheadless=true
+          "-Dcucumber.filter.tags=@local"
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: cucumber-report, path: target/reports/cucumber.*, retention-days: 14 }

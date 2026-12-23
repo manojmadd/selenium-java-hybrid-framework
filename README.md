@@ -20,7 +20,7 @@ domain: medicines and equipment, prescriptions, five payment methods, order hist
 | **Page objects / components** | 25 / 6, plain `By`, `data-test` first, explicit waits only |
 | **Utilities** | 19 small libraries: waits, money, cards (Luhn), Excel, JSON, files/downloads, JS, windows, tables, alerts, frames, random, strings, retry, upload, env |
 | **Reports** | ExtentReports Spark (base64 screenshot + URL on failure), Cucumber HTML/JSON, Log4j2 file log, SQLite ledger |
-| **Pipelines** | Jenkinsfile, GitHub Actions, GitLab CI, Selenium Grid compose, Dockerfile |
+| **Pipelines** | Jenkinsfile (Toolshop, nightly regression), GitHub Actions (local-pages gate + manual Toolshop), GitLab CI, Selenium Grid compose, Dockerfile |
 
 ## Quick start
 
@@ -94,16 +94,18 @@ src/test/resources
 ├─ suites/       smoke · regression · payments · captcha · crossbrowser · bdd
 ├─ features/     8 feature files
 └─ testdata/     payment_matrix.xlsx, prescriptions/, contact/
-docs/            architecture · decisions (35) · captcha-policy · domain-mapping · reports/with-bugs-run
-Jenkinsfile · .github/workflows/ci.yml · .gitlab-ci.yml · docker/
+docs/            architecture · decisions (37) · captcha-policy · domain-mapping · reports/with-bugs-run
+Jenkinsfile · .github/workflows/{ci,toolshop}.yml · .gitlab-ci.yml · docker/
 ```
 
 ## CI
 
-- **GitHub Actions**: static checks, then smoke on Chrome and Firefox in parallel, plus the Cucumber suite; nightly
-  regression on a schedule; reports uploaded as artifacts.
-- **Jenkins**: declarative `Jenkinsfile` with suite/env/browser/headless/retry/grid parameters, JUnit + HTML publishing,
-  optional Grid from `docker/docker-compose.grid.yml`.
+- **GitHub Actions** (`ci.yml`, the badge): static checks, then the local demo pages on Chrome and Firefox and the
+  `@local` Cucumber scenarios. That is everything a GitHub-hosted runner can reach honestly: the public Toolshop
+  answers datacenter IPs with a Cloudflare "Just a moment..." challenge, and this framework does not bypass bot
+  detection (see the captcha policy). `toolshop.yml` runs any Toolshop suite by hand on a self-hosted runner.
+- **Jenkins** (`Jenkinsfile`): the Toolshop pipeline. Parameters suite/env/browser/headless/retry/grid, a weekday
+  timer that runs the full regression, JUnit + HTML publishing, optional Grid from `docker/docker-compose.grid.yml`.
 - **GitLab CI**: same shape with a `selenium/standalone-chrome` service.
 
 ## Design notes

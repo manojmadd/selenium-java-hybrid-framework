@@ -4,6 +4,11 @@
 pipeline {
   agent any
 
+  // Nightly regression on weekdays (07:00 IST); manual builds keep the parameters below.
+  triggers {
+    cron('H 1 * * 1-5')
+  }
+
   options {
     timestamps()
     buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -42,7 +47,10 @@ pipeline {
     stage('UI tests') {
       steps {
         script {
-          mvnw("verify -Dsuite=${params.SUITE} -Denv=${params.ENV} -Dbrowser=${params.BROWSER} " +
+          // a timer-started build runs the full regression, whatever the SUITE default is
+          def timer = currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause')
+          def suite = timer ? 'regression' : params.SUITE
+          mvnw("verify -Dsuite=${suite} -Denv=${params.ENV} -Dbrowser=${params.BROWSER} " +
                "-Dheadless=${params.HEADLESS} -Dretry=${params.RETRY} -Dgrid=${params.GRID}")
         }
       }
