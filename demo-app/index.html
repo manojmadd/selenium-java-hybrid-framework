@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>MediCart demo pages</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>MediCart demo pages</strong><nav><a href="captcha-login.html?mode=qa" data-test="link-captcha-login">Captcha login</a><a href="prescription-upload.html" data-test="link-prescription-upload">Prescription upload</a></nav></header>
+<main>
+  <h1>Local pages for the Selenium framework</h1>
+  <p class="muted">These two pages stand in for the parts of a healthcare e-commerce app the public Toolshop demo does not have: a CAPTCHA + OTP login and a prescription upload. They run from <code>demo-app/</code> on the JDK's built-in file server, started by the test suite.</p>
+  <ul>
+    <li><a href="captcha-login.html?mode=qa">captcha-login.html?mode=qa</a> — test hooks on (captcha token exposed, OTP fixed to 123456)</li>
+    <li><a href="captcha-login.html?mode=prod">captcha-login.html?mode=prod</a> — no hooks: the captcha is not automatable, the suite skips those tests with a reason</li>
+    <li><a href="prescription-upload.html">prescription-upload.html</a> — PDF/JPG/PNG up to 2 MB with a validity date</li>
+  </ul>
+</main>
+</body>
+</html>

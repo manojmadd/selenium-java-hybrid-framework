@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>MediCart — Upload prescription</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>MediCart</strong><nav><a href="index.html">Home</a><a href="captcha-login.html?mode=qa">Sign in</a></nav></header>
+<main>
+  <h1>Upload a prescription</h1>
+  <p class="muted">Prescription-only items ship after a pharmacist checks a valid prescription. PDF, JPG or PNG, 2 MB at most, not expired.</p>
+  <form id="rx-form" data-test="rx-form" novalidate>
+    <label for="medicine">Medicine</label>
+    <select id="medicine" data-test="medicine">
+      <option value="">Choose a medicine</option>
+      <option value="amoxicillin">Amoxicillin 500 mg</option>
+      <option value="metformin">Metformin 850 mg</option>
+      <option value="atorvastatin">Atorvastatin 20 mg</option>
+    </select>
+    <label for="valid-until">Prescription valid until</label>
+    <input id="valid-until" data-test="valid-until" type="date">
+    <label for="rx-file">Prescription file</label>
+    <input id="rx-file" data-test="rx-file" type="file" accept=".pdf,.jpg,.jpeg,.png">
+    <div class="muted" data-test="file-info" id="file-info"></div>
+    <div class="error" data-test="rx-error" id="rx-error" role="alert"></div>
+    <div class="success hidden" data-test="rx-success" id="rx-success"></div>
+    <button type="submit" data-test="rx-submit" id="rx-submit">Submit prescription</button>
+  </form>
+  <table data-test="rx-table" id="rx-table" class="hidden">
+    <thead><tr><th>Rx number</th><th>Medicine</th><th>File</th><th>Valid until</th><th>Status</th></tr></thead>
+    <tbody id="rx-rows"></tbody>
+  </table>
+</main>
+<script src="js/prescription-upload.js"></script>
+</body>
+</html>

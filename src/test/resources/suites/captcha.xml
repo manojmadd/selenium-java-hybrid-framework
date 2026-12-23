@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Local demo pages: captcha + OTP login policy and prescription upload. -Denv=prod makes the captcha tests skip. -->
+<suite name="Toolshop captcha and local pages" parallel="methods" thread-count="3" verbose="1">
+  <test name="captcha">
+    <classes>
+      <class name="io.github.manojmadd.tests.local.AuthCaptchaTests"/>
+      <class name="io.github.manojmadd.tests.local.OtpTests"/>
+      <class name="io.github.manojmadd.tests.local.PrescriptionUploadTests"/>
+    </classes>
+  </test>
+</suite>

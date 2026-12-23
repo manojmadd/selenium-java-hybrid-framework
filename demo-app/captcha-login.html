@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>MediCart — Sign in</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>MediCart</strong><nav><a href="index.html">Home</a><a href="prescription-upload.html">Prescriptions</a></nav></header>
+<main>
+  <div class="tabs">
+    <button type="button" data-test="tab-login" id="tab-login">Sign in</button>
+    <button type="button" class="secondary" data-test="tab-register" id="tab-register">Register</button>
+  </div>
+
+  <section id="login-section" data-test="login-section">
+    <h1>Sign in to your patient account</h1>
+    <form id="login-form" data-test="login-form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" data-test="email" type="email" autocomplete="off" placeholder="patient@medicart.test">
+      <label for="password">Password</label>
+      <input id="password" data-test="password" type="password" autocomplete="off">
+      <label for="captcha-answer">Type the characters you see</label>
+      <canvas id="captcha-canvas" data-test="captcha-image" width="220" height="64" aria-label="captcha image"></canvas>
+      <div class="row">
+        <input id="captcha-answer" data-test="captcha-answer" type="text" autocomplete="off" maxlength="5" placeholder="5 characters">
+        <button type="button" class="secondary" data-test="captcha-refresh" id="captcha-refresh">New image</button>
+      </div>
+      <div class="error" data-test="login-error" id="login-error" role="alert"></div>
+      <div class="muted" data-test="attempts-left" id="attempts-left"></div>
+      <button type="submit" data-test="login-submit" id="login-submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="otp-section" data-test="otp-section" class="hidden">
+    <h1>One-time passcode</h1>
+    <p>We sent a 6-digit code to the phone number on your account.</p>
+    <form id="otp-form" data-test="otp-form" novalidate>
+      <label for="otp">6-digit code</label>
+      <input id="otp" data-test="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <div class="error" data-test="otp-error" id="otp-error" role="alert"></div>
+      <button type="submit" data-test="otp-submit" id="otp-submit">Verify</button>
+      <button type="button" class="secondary" data-test="otp-resend" id="otp-resend">Resend code</button>
+    </form>
+  </section>
+
+  <section id="dashboard-section" data-test="dashboard-section" class="hidden">
+    <h1 data-test="welcome" id="welcome"></h1>
+    <p>Your orders, prescriptions and refills live here. <span class="badge">signed in</span></p>
+    <button type="button" data-test="sign-out" id="sign-out" class="secondary">Sign out</button>
+  </section>
+
+  <section id="register-section" data-test="register-section" class="hidden">
+    <h1>Create a patient account</h1>
+    <form id="register-form" data-test="register-form" novalidate>
+      <label for="reg-name">Full name</label>
+      <input id="reg-name" data-test="reg-name" type="text" autocomplete="off">
+      <label for="reg-email">Email</label>
+      <input id="reg-email" data-test="reg-email" type="email" autocomplete="off">
+      <label for="reg-password">Password</label>
+      <input id="reg-password" data-test="reg-password" type="password" autocomplete="off">
+      <label for="math-answer">Quick check: <span data-test="math-question" id="math-question"></span></label>
+      <input id="math-answer" data-test="math-answer" inputmode="numeric" autocomplete="off">
+      <div class="error" data-test="register-error" id="register-error" role="alert"></div>
+      <div class="success hidden" data-test="register-success" id="register-success"></div>
+      <button type="submit" data-test="register-submit" id="register-submit">Register</button>
+    </form>
+  </section>
+</main>
+<script src="js/captcha-login.js"></script>
+</body>
+</html>
