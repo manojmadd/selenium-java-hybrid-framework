@@ -28,8 +28,8 @@ jobs:
     name: Format, Checkstyle, compile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: ./mvnw -q -B -DskipTests verify
 
@@ -42,10 +42,10 @@ jobs:
       matrix:
         browser: [chrome, firefox]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
-      - uses: browser-actions/setup-chrome@v1
+      - uses: browser-actions/setup-chrome@v2
         if: matrix.browser == 'chrome'
       - uses: browser-actions/setup-firefox@v1
         if: matrix.browser == 'firefox'
@@ -57,7 +57,7 @@ jobs:
           -Dbrowser=${{ matrix.browser }} -Dheadless=true -Dretry=1
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: reports-${{ matrix.browser }}
           path: |
@@ -78,11 +78,11 @@ jobs:
     needs: static-checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
-      - uses: browser-actions/setup-chrome@v1
+      - uses: browser-actions/setup-chrome@v2
       - run: ./mvnw -B verify -Dsuite=bdd -Denv=qa -Dbrowser=chrome -Dheadless=true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with: { name: cucumber-report, path: target/reports/cucumber.*, retention-days: 14 }

@@ -56,7 +56,16 @@ public class TestListener implements ITestListener {
     if (DriverManager.hasDriver()) {
       WebDriver driver = DriverManager.getDriver();
       try {
-        test.info("URL at failure: " + driver.getCurrentUrl());
+        String url = driver.getCurrentUrl();
+        String title = driver.getTitle();
+        test.info("URL at failure: " + url);
+        test.info("Title at failure: " + title);
+        LOG.warn(
+            "{} failed at {} (title '{}'): {}",
+            result.getMethod().getMethodName(),
+            url,
+            title,
+            pageSnippet(driver));
         String base64 = ScreenshotUtils.base64(driver);
         Path file = ScreenshotUtils.capture(driver, result.getMethod().getMethodName());
         if (base64 != null) {
@@ -75,6 +84,20 @@ public class TestListener implements ITestListener {
       test.fail(error);
     }
     ExtentTestManager.remove();
+  }
+
+  /**
+   * The first visible words of the page: tells a challenge or error page from a slow one in the CI
+   * log.
+   */
+  private static String pageSnippet(WebDriver driver) {
+    try {
+      String text = driver.findElement(org.openqa.selenium.By.tagName("body")).getText();
+      text = text.replaceAll("\s+", " ").strip();
+      return text.length() > 160 ? text.substring(0, 160) + "..." : text;
+    } catch (RuntimeException e) {
+      return "(body not readable: " + e.getClass().getSimpleName() + ")";
+    }
   }
 
   @Override
