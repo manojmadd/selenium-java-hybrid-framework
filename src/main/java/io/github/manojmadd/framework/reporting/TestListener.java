@@ -3,6 +3,7 @@ package io.github.manojmadd.framework.reporting;
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.MediaEntityBuilder;
 import com.aventstack.extentreports.Status;
+import io.github.manojmadd.framework.db.TestLedger;
 import io.github.manojmadd.framework.driver.DriverManager;
 import io.github.manojmadd.framework.utils.ScreenshotUtils;
 import java.nio.file.Path;
@@ -42,12 +43,14 @@ public class TestListener implements ITestListener {
 
   @Override
   public void onTestSuccess(ITestResult result) {
+    record(result, "PASS");
     ExtentTestManager.get().pass("Passed");
     ExtentTestManager.remove();
   }
 
   @Override
   public void onTestFailure(ITestResult result) {
+    record(result, "FAIL");
     ExtentTest test = ExtentTestManager.get();
     Throwable error = result.getThrowable();
     if (DriverManager.hasDriver()) {
@@ -76,6 +79,7 @@ public class TestListener implements ITestListener {
 
   @Override
   public void onTestSkipped(ITestResult result) {
+    record(result, result.wasRetried() ? "RETRY" : "SKIP");
     ExtentTest test = ExtentTestManager.get();
     if (test == null) {
       // skipped before onTestStart (e.g. a failed @BeforeMethod); still record it
@@ -106,5 +110,21 @@ public class TestListener implements ITestListener {
         context.getFailedTests().size(),
         context.getSkippedTests().size());
     ExtentManager.flush();
+  }
+
+  /**
+   * Every outcome also lands in the SQLite ledger, so CI can query history without parsing HTML.
+   */
+  private static void record(ITestResult result, String status) {
+    try {
+      TestLedger.recordResult(
+          result.getTestClass().getRealClass().getSimpleName(),
+          result.getMethod().getMethodName(),
+          status,
+          result.getEndMillis() - result.getStartMillis(),
+          result.getThrowable() == null ? null : result.getThrowable().getMessage());
+    } catch (RuntimeException e) {
+      LOG.warn("Ledger write failed: {}", e.getMessage());
+    }
   }
 }
