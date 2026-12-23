@@ -2,11 +2,11 @@
 target/
 *.class
 *.log
-logs/
+/logs/
 
 # reports & evidence (generated per run)
-reports/
-screenshots/
+/reports/
+/screenshots/
 test-output/
 downloads/
 playwright/
