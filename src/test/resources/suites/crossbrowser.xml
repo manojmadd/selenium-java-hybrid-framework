@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Same smoke pack on each browser, the <test> blocks run in parallel; browser via <parameter>. -->
+<suite name="Toolshop cross-browser smoke" parallel="tests" thread-count="3" verbose="1">
+  <test name="chrome">
+    <parameter name="browser" value="chrome"/>
+    <groups><run><include name="smoke"/></run></groups>
+    <packages><package name="io.github.manojmadd.tests.*"/></packages>
+  </test>
+  <test name="edge">
+    <parameter name="browser" value="edge"/>
+    <groups><run><include name="smoke"/></run></groups>
+    <packages><package name="io.github.manojmadd.tests.*"/></packages>
+  </test>
+  <test name="firefox">
+    <parameter name="browser" value="firefox"/>
+    <groups><run><include name="smoke"/></run></groups>
+    <packages><package name="io.github.manojmadd.tests.*"/></packages>
+  </test>
+</suite>

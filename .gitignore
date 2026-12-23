@@ -1,0 +1,31 @@
+# build
+target/
+*.class
+*.log
+logs/
+
+# reports & evidence (generated per run)
+reports/
+screenshots/
+test-output/
+downloads/
+playwright/
+*.sqlite
+*.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# local secrets / overrides (never commit)
+.env
+*.local.properties
