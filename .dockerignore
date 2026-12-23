@@ -1,0 +1,4 @@
+target/
+logs/
+.m2/
+.git/

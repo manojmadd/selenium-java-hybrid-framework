@@ -1,0 +1,88 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: TestNG suite
+        default: smoke
+        type: choice
+        options: [smoke, regression, payments, captcha, bdd]
+      env:
+        description: Environment (dev = with-bugs twin)
+        default: qa
+        type: choice
+        options: [qa, dev, prod]
+  schedule:
+    - cron: '30 1 * * 1-5'   # 07:00 IST on weekdays: nightly regression
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Format, Checkstyle, compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - run: ./mvnw -q -B -DskipTests verify
+
+  smoke:
+    name: Smoke on ${{ matrix.browser }}
+    needs: static-checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - uses: browser-actions/setup-chrome@v1
+        if: matrix.browser == 'chrome'
+      - uses: browser-actions/setup-firefox@v1
+        if: matrix.browser == 'firefox'
+      - name: Run suite
+        run: >
+          ./mvnw -B verify
+          -Dsuite=${{ github.event.inputs.suite || (github.event_name == 'schedule' && 'regression' || 'smoke') }}
+          -Denv=${{ github.event.inputs.env || 'qa' }}
+          -Dbrowser=${{ matrix.browser }} -Dheadless=true -Dretry=1
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.browser }}
+          path: |
+            target/reports/**
+            target/screenshots/**
+            target/ledger/**
+            target/surefire-reports/**
+            logs/**
+          retention-days: 14
+      - name: Test summary
+        if: always()
+        run: |
+          echo "### ${{ matrix.browser }}" >> "$GITHUB_STEP_SUMMARY"
+          grep -o '<testng-results[^>]*>' target/surefire-reports/testng-results.xml >> "$GITHUB_STEP_SUMMARY" || true
+
+  bdd:
+    name: Cucumber scenarios
+    needs: static-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - uses: browser-actions/setup-chrome@v1
+      - run: ./mvnw -B verify -Dsuite=bdd -Denv=qa -Dbrowser=chrome -Dheadless=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cucumber-report, path: target/reports/cucumber.*, retention-days: 14 }

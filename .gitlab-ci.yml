@@ -1,0 +1,33 @@
+# Same pipeline shape for GitLab: static checks, then smoke on Chrome against a Selenium Grid service.
+image: maven:3.9-eclipse-temurin-21
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  SUITE: smoke
+  ENV: qa
+
+cache:
+  key: maven
+  paths: [.m2/repository]
+
+stages: [checks, test]
+
+static-checks:
+  stage: checks
+  script: ./mvnw -q -B -DskipTests verify
+
+smoke-grid:
+  stage: test
+  services:
+    - name: selenium/standalone-chrome:latest
+      alias: selenium
+  variables:
+    GRID_URL: http://selenium:4444
+  script:
+    - ./mvnw -B verify -Dsuite=$SUITE -Denv=$ENV -Dbrowser=chrome -Dgrid=true -Dgrid.url=$GRID_URL -Dretry=1
+  artifacts:
+    when: always
+    paths: [target/reports, target/screenshots, target/ledger, logs]
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+    expire_in: 2 weeks
