@@ -51,7 +51,8 @@ public class ProductDetailPage extends BasePage {
   }
 
   public ProductDetailPage setQuantity(int quantity) {
-    type(QUANTITY, String.valueOf(quantity));
+    replaceValue(QUANTITY, String.valueOf(quantity));
+    WaitUtils.until(driver, d -> quantity() == quantity, "Expected quantity " + quantity);
     return this;
   }
 

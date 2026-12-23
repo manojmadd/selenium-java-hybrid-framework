@@ -1,5 +1,6 @@
 package io.github.manojmadd.framework.pages.auth;
 
+import io.github.manojmadd.framework.components.AddressLookup;
 import io.github.manojmadd.framework.data.models.User;
 import io.github.manojmadd.framework.pages.base.BasePage;
 import io.github.manojmadd.framework.utils.WaitUtils;
@@ -35,9 +36,12 @@ public class RegisterPage extends BasePage {
     type(FIRST_NAME, user.firstName());
     type(LAST_NAME, user.lastName());
     type(DOB, user.dateOfBirth());
+    // country + postal code + house number trigger the shop's postcode lookup, which fills
+    // street, city and state about a second later; let it finish, then type our own values
     new Select(find(COUNTRY)).selectByValue(user.countryCode());
     type(POSTAL_CODE, user.postalCode());
     type(HOUSE_NUMBER, user.houseNumber());
+    AddressLookup.waitForLookup(driver, STREET);
     type(STREET, user.street());
     type(CITY, user.city());
     type(STATE, user.state());

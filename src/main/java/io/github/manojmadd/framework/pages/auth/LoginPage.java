@@ -90,6 +90,10 @@ public class LoginPage extends BasePage {
     return this;
   }
 
+  public boolean hasLoginError() {
+    return isDisplayed(LOGIN_ERROR);
+  }
+
   public String loginError() {
     return text(LOGIN_ERROR);
   }

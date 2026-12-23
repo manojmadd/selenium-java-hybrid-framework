@@ -29,7 +29,7 @@ public class ProductDetailTests extends BaseTest {
       groups = {"regression", "shop"},
       description = "Quantity stepper increases and decreases")
   public void quantityStepperWorks() {
-    ProductDetailPage detail = new HomePage().open().openFirstProduct();
+    ProductDetailPage detail = openFirstInStockProduct();
 
     assertThat(detail.quantity()).isEqualTo(1);
     detail.increaseQuantity().increaseQuantity();
@@ -42,7 +42,7 @@ public class ProductDetailTests extends BaseTest {
       groups = {"regression", "shop"},
       description = "Add to cart shows a toast and the cart badge")
   public void addToCartShowsToastAndBadge() {
-    ProductDetailPage detail = new HomePage().open().openFirstProduct().addToCart();
+    ProductDetailPage detail = openFirstInStockProduct().addToCart();
 
     assertThat(detail.toastText()).contains("Product added to shopping cart");
     assertThat(detail.header().cartQuantity()).isEqualTo(1);
@@ -60,5 +60,14 @@ public class ProductDetailTests extends BaseTest {
     assertThat(detail.isOutOfStock()).isTrue();
     assertThat(detail.isAddToCartEnabled()).isFalse();
     assertThat(detail.isQuantityEnabled()).isFalse();
+  }
+
+  /** Our own checkout tests drain stock, so the first card can be out of stock by the afternoon. */
+  private static ProductDetailPage openFirstInStockProduct() {
+    HomePage home = new HomePage().open();
+    java.util.List<String> outOfStock = home.outOfStockProductNames();
+    String name =
+        home.productNames().stream().filter(n -> !outOfStock.contains(n)).findFirst().orElseThrow();
+    return home.openProduct(name);
   }
 }

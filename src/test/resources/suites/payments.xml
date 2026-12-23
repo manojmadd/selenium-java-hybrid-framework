@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Order journey only: cart, checkout wizard, the Excel payment matrix and invoices. -->
+<suite name="Toolshop payments" parallel="methods" thread-count="3" data-provider-thread-count="3" verbose="1">
+  <test name="payments">
+    <classes>
+      <class name="io.github.manojmadd.tests.cart.CartTests"/>
+      <class name="io.github.manojmadd.tests.checkout.CheckoutTests"/>
+      <class name="io.github.manojmadd.tests.checkout.PaymentMatrixTests"/>
+      <class name="io.github.manojmadd.tests.account.InvoiceTests"/>
+    </classes>
+  </test>
+</suite>

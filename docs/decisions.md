@@ -58,3 +58,63 @@ Short notes on choices that are not obvious from the code, newest first.
 19. **A negative login must wait for its own response.** The previous error element is removed and re-rendered by
     Angular on submit; `loginExpectingError` waits for the old element to go stale so the third wrong attempt is not
     read as the second's message.
+
+## M4
+
+20. **The postcode lookup owns street, city and state.** Every Toolshop address form calls
+    `GET /postcode-lookup?country=&postcode=&house_number=` once those three are filled and patches street, city and
+    state with the answer about a second later. Registration therefore fills country, postal code and house number
+    first, waits for the lookup (`AddressLookup`), and only then types its own street/city/state; the checkout address
+    step waits after the house number and the invoice is compared with what the form held, not with the builder.
+21. **Cart rows are found by title with the NBSP translated away.** The title cell ends in a non-breaking space that
+    XPath's `normalize-space()` keeps; `translate(., '\u00a0', ' ')` first. `texts()` uses `String.strip()` for the
+    same reason.
+22. **Payment data lives in Excel, generated from code.** `tools/GeneratePaymentMatrix.java` writes
+    `testdata/payment_matrix.xlsx`; the sheet is what the DataProvider reads, the generator is what git reviews.
+23. **Async prefill before typing.** The checkout address step patches the profile address in after it renders, and an
+    empty invoice list shows a bare table header, so both pages wait (bounded) before anything is typed or read.
+
+## M5
+
+24. **The local pages are served in-process by the JDK.** `LocalDemoServer` uses `com.sun.net.httpserver.SimpleFileServer`
+    (JDK 18+) on the loopback interface, started lazily by the first local page object and stopped by a shutdown hook.
+    No Node, no Docker, no extra install, and the same code path on a developer laptop, Jenkins and GitHub Actions.
+25. **CAPTCHA is answered only through a hook the application exposes on purpose.** `CaptchaComponent.solveViaTestHook`
+    reads `data-captcha-token` (present in `?mode=qa` only); without it the component throws
+    `CaptchaNotAutomatableException` and the test skips with that reason. Readable math challenges are parsed. Full
+    reasoning in `docs/captcha-policy.md`.
+26. **Admin is read-only and skips when locked.** The demo admin account is shared with the internet; the suite never
+    edits or deletes through it, and a locked account turns the admin tests into skips with the lockout message, not
+    failures.
+27. **File fixtures are tiny and real.** `valid.pdf` is a 430-byte hand-written PDF, `valid.png` a 1x1 pixel; the 2 MB+
+    file is generated into `target/fixtures` at run time (`FileUtils.ofSize`) so no large binary lives in git.
+28. **No `Thread.sleep`, not even in utilities.** Checkstyle bans it; the download poll and the stale-element retry
+    are `FluentWait`s with a declared timeout and polling interval.
+
+## M6
+
+29. **The Cucumber runner lives outside the `tests` package.** The regression suite scans `io.github.manojmadd.tests.*`;
+    a runner in there would execute every feature a second time. `io.github.manojmadd.bdd.RunCucumberTest` runs only
+    through `-Dsuite=bdd`.
+30. **No DI container for steps.** One scenario runs on one thread, so a `ThreadLocal` map (`ScenarioContext`) carries
+    the registered user, the cart and the invoice between step classes. PicoContainer would add a dependency to solve a
+    problem the threading model does not have.
+31. **Steps call page objects, never WebDriver.** The feature layer is a second front door to the same page layer the
+    TestNG tests use; a locator change is still one edit.
+
+## M7
+
+32. **A SQLite ledger records runs, results and orders.** `TestLedger` (plain JDBC, `target/ledger/test-ledger.sqlite`)
+    is written by the listeners for every outcome and by the checkout flow for every order the suite places. The
+    reconciliation test compares the invoice the UI shows with the order row written at checkout: the same shape as
+    reconciling an order database in a real project, without depending on one.
+33. **Results in a database, not only in HTML.** CI can ask "how many retries this week" with a query; the Extent and
+    Cucumber reports stay for humans.
+
+## M8
+
+34. **Pipelines are parameters over one Maven command.** Jenkinsfile, GitHub Actions and GitLab CI all end in
+    `./mvnw verify -Dsuite -Denv -Dbrowser -Dheadless -Dretry -Dgrid`; nothing in CI knows about TestNG or page objects.
+35. **Grid is optional and declarative.** `docker/docker-compose.grid.yml` brings up hub + Chrome/Edge/Firefox nodes;
+    `-Dgrid=true` switches `DriverFactory` to `RemoteWebDriver`, and `UploadUtils` sets a `LocalFileDetector` so file
+    uploads still work on a node.

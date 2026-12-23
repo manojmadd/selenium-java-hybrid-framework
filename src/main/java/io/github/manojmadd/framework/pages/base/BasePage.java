@@ -83,6 +83,26 @@ public abstract class BasePage {
     driver.findElement(locator).sendKeys(Keys.ENTER);
   }
 
+  /**
+   * Replaces the value of a field whose framework fights clear(): Angular number inputs reset an
+   * emptied field to their minimum, so clear-then-type produces "12" instead of "2". Select-all and
+   * type replaces the value in a single input event.
+   */
+  protected void replaceValue(By locator, String value) {
+    WebElement field = WaitUtils.clickable(driver, locator);
+    field.click();
+    field.sendKeys(Keys.chord(Keys.CONTROL, "a"), value, Keys.TAB);
+    if (!value.equals(field.getDomProperty("value"))) {
+      // select-all did not take (headless focus quirk): erase one character at a time
+      String current = field.getDomProperty("value");
+      for (int i = 0; i < current.length(); i++) {
+        field.sendKeys(Keys.END, Keys.BACK_SPACE);
+      }
+      field.sendKeys(value, Keys.TAB);
+    }
+    StepLogger.info("Replace value of " + locator + " with " + value);
+  }
+
   protected String text(By locator) {
     return WaitUtils.visible(driver, locator).getText().trim();
   }
@@ -95,7 +115,7 @@ public abstract class BasePage {
     StaleElementReferenceException last = null;
     for (int attempt = 0; attempt < 3; attempt++) {
       try {
-        return driver.findElements(locator).stream().map(e -> e.getText().trim()).toList();
+        return driver.findElements(locator).stream().map(e -> e.getText().strip()).toList();
       } catch (StaleElementReferenceException e) {
         last = e;
         log.debug("Stale list on {}, attempt {}", locator, attempt + 1);
