@@ -2,7 +2,13 @@ package io.github.manojmadd.framework.pages.auth;
 
 import io.github.manojmadd.framework.components.Header;
 import io.github.manojmadd.framework.pages.base.BasePage;
+import io.github.manojmadd.framework.utils.WaitUtils;
+import java.time.Duration;
+import java.util.List;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebElement;
 
 /** /auth/login: email + password form with validation messages. */
 public class LoginPage extends BasePage {
@@ -46,12 +52,40 @@ public class LoginPage extends BasePage {
   /** Happy path: lands on the account page. */
   public AccountPage loginAs(String email, String password) {
     enterEmail(email).enterPassword(password).submit();
-    return new AccountPage().waitForLoaded();
+    try {
+      return new AccountPage().waitForLoaded();
+    } catch (org.openqa.selenium.TimeoutException e) {
+      String error = isDisplayed(LOGIN_ERROR) ? loginError() : "(no login-error shown)";
+      throw new AssertionError("Login did not reach /account. Login error: " + error, e);
+    }
   }
 
   /** Negative path: stays on the login page and shows an error. */
   public LoginPage loginExpectingError(String email, String password) {
-    enterEmail(email).enterPassword(password).submit();
+    enterEmail(email).enterPassword(password);
+    // Angular removes the previous error on submit and re-renders it with the new response, so
+    // the old element goes stale; wait for that before trusting the message on screen
+    List<WebElement> previous = driver.findElements(LOGIN_ERROR);
+    submit();
+    if (!previous.isEmpty()) {
+      WebElement old = previous.get(0);
+      try {
+        WaitUtils.until(
+            driver,
+            Duration.ofSeconds(5),
+            d -> {
+              try {
+                old.isDisplayed();
+                return false;
+              } catch (StaleElementReferenceException e) {
+                return true;
+              }
+            },
+            "previous login error replaced");
+      } catch (TimeoutException ignored) {
+        // the component reused the element; the 5 s already covered the round trip
+      }
+    }
     find(LOGIN_ERROR);
     return this;
   }

@@ -98,6 +98,11 @@ public final class WaitUtils {
                 });
   }
 
+  public static <T> T until(
+      WebDriver driver, Duration timeout, Function<WebDriver, T> condition, String message) {
+    return wait(driver, timeout).withMessage(message).until(condition);
+  }
+
   /** Generic hook for page-specific conditions. */
   public static <T> T until(WebDriver driver, Function<WebDriver, T> condition, String message) {
     return wait(driver).withMessage(message).until(condition);

@@ -1,6 +1,8 @@
 package io.github.manojmadd.framework.pages.shop;
 
+import io.github.manojmadd.framework.components.FilterPanel;
 import io.github.manojmadd.framework.components.Header;
+import io.github.manojmadd.framework.components.Pagination;
 import io.github.manojmadd.framework.pages.base.BasePage;
 import io.github.manojmadd.framework.utils.WaitUtils;
 import java.util.List;
@@ -8,26 +10,39 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 
-/** Toolshop landing page: search, filters and the product grid. */
+/**
+ * Toolshop product listing: the home page and every /category/... page share this layout (search,
+ * filters, grid, pagination).
+ */
 public class HomePage extends BasePage {
 
   // the anchor only: product-name / product-price inside the card share the prefix
   private static final By PRODUCT_CARD = By.cssSelector("a.card[data-test^='product-']");
   private static final By PRODUCT_NAME = dataTest("product-name");
   private static final By PRODUCT_PRICE = dataTest("product-price");
+  private static final By OUT_OF_STOCK_BADGE = dataTest("out-of-stock");
   private static final By SEARCH_INPUT = dataTest("search-query");
   private static final By SEARCH_SUBMIT = dataTest("search-submit");
   private static final By SEARCH_RESET = dataTest("search-reset");
   private static final By SEARCH_CAPTION = dataTest("search-caption");
   private static final By SEARCH_RESULT_COUNT = dataTest("search-result-count");
-  private static final By SORT = dataTest("sort");
+  private static final By PAGE_TITLE = dataTest("page-title");
   private static final By NO_RESULTS = dataTest("no-results");
   private static final By SKELETON = By.cssSelector(".skeleton");
 
   private final Header header = new Header();
+  private final FilterPanel filters = new FilterPanel();
+  private final Pagination pagination = new Pagination();
 
   public HomePage open() {
     open("/");
+    waitForProducts();
+    return this;
+  }
+
+  /** /category/hand-tools, /category/power-tools, /category/other, /category/special-tools. */
+  public HomePage openCategory(String slug) {
+    open("/category/" + slug);
     waitForProducts();
     return this;
   }
@@ -36,10 +51,42 @@ public class HomePage extends BasePage {
     return header;
   }
 
+  public FilterPanel filters() {
+    return filters;
+  }
+
+  public Pagination pagination() {
+    return pagination;
+  }
+
   /** The grid renders skeleton cards first, then real products; wait for the swap. */
   public HomePage waitForProducts() {
     WaitUtils.invisible(driver, SKELETON);
     WaitUtils.atLeast(driver, PRODUCT_CARD, 1);
+    return this;
+  }
+
+  /**
+   * Runs a grid-changing action (filter, sort, page) and waits until the list of names differs from
+   * the snapshot taken before it. Angular re-fetches and re-renders asynchronously, so "the click
+   * returned" never means "the new products are on screen".
+   */
+  public HomePage refreshGrid(Runnable action) {
+    List<String> before = productNames();
+    action.run();
+    WaitUtils.until(
+        driver,
+        d -> {
+          try {
+            List<String> now =
+                d.findElements(PRODUCT_NAME).stream().map(e -> e.getText().trim()).toList();
+            return !now.equals(before) || !d.findElements(NO_RESULTS).isEmpty();
+          } catch (StaleElementReferenceException e) {
+            return false;
+          }
+        },
+        "Expected the product grid to change");
+    WaitUtils.invisible(driver, SKELETON);
     return this;
   }
 
@@ -59,6 +106,17 @@ public class HomePage extends BasePage {
     return texts(PRODUCT_PRICE).stream()
         .map(t -> Double.parseDouble(t.replace("$", "").trim()))
         .toList();
+  }
+
+  public List<String> outOfStockProductNames() {
+    return findAll(PRODUCT_CARD).stream()
+        .filter(card -> !card.findElements(OUT_OF_STOCK_BADGE).isEmpty())
+        .map(card -> card.findElement(PRODUCT_NAME).getText().trim())
+        .toList();
+  }
+
+  public String pageTitle() {
+    return text(PAGE_TITLE);
   }
 
   public HomePage search(String query) {
@@ -90,13 +148,17 @@ public class HomePage extends BasePage {
   }
 
   public HomePage resetSearch() {
-    click(SEARCH_RESET);
-    waitForProducts();
+    refreshGrid(() -> click(SEARCH_RESET));
+    WaitUtils.invisible(driver, SEARCH_CAPTION);
     return this;
   }
 
   public boolean hasNoResults() {
     return isDisplayed(NO_RESULTS);
+  }
+
+  public String noResultsText() {
+    return text(NO_RESULTS);
   }
 
   public String searchCaption() {
@@ -105,26 +167,19 @@ public class HomePage extends BasePage {
 
   /** "4 products found for 'Pliers'" -> 4. */
   public int searchResultCount() {
-    return Integer.parseInt(text(SEARCH_RESULT_COUNT).split(" ")[0]);
+    return Integer.parseInt(text(SEARCH_RESULT_COUNT).trim().split(" ")[0]);
   }
 
   public ProductDetailPage openProduct(String name) {
     By card =
         By.xpath(
             "//a[starts-with(@data-test,'product-')][.//h5[normalize-space()='" + name + "']]");
+    scrollIntoView(card);
     click(card);
-    return new ProductDetailPage();
+    return new ProductDetailPage().waitForLoaded();
   }
 
   public ProductDetailPage openFirstProduct() {
-    String name = productNames().get(0);
-    return openProduct(name);
-  }
-
-  public HomePage sortBy(String visibleText) {
-    new org.openqa.selenium.support.ui.Select(find(SORT)).selectByVisibleText(visibleText);
-    WaitUtils.invisible(driver, SKELETON);
-    waitForProducts();
-    return this;
+    return openProduct(productNames().get(0));
   }
 }

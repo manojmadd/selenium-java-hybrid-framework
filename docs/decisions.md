@@ -38,3 +38,23 @@ Short notes on choices that are not obvious from the code, newest first.
     stays visible. Retrying locally hides timing bugs that should be fixed in the page object.
 13. **Steps logged through `StepLogger`.** Page objects call one helper that writes to Log4j and to the current
     Extent node; values typed into a password field are masked.
+
+## M3
+
+14. **No test depends on the shared demo customer for login.** Toolshop locks an account after three wrong passwords
+    (HTTP 423, until the data reset) and the demo customer is used by everyone on the internet; it was locked within
+    the first regression run. Every login-dependent test registers its own user (about five seconds) and the lockout
+    rule itself became a test.
+15. **Filter checkboxes are located by label text.** The `data-test` values on category and brand inputs embed database
+    ids that change on every data reset, so they are useless as locators across days.
+    `//label[normalize-space()='Hammer']/input[starts-with(@data-test,'category-')]` survives resets.
+16. **"The grid changed" is the wait after any filter, sort, page or reset.** `HomePage.refreshGrid` snapshots the
+    product names before the action and waits until they differ. Waiting for the caption or the spinner alone left
+    the previous products on screen.
+17. **Empty-state copy is not a loaded signal.** The favourites page renders "There are no favorites yet" while the
+    request is still in flight; the page gives the cards a short grace period before concluding the list is empty.
+18. **Passwords are random.** Toolshop rejects passwords that appear in known breaches ("Welcome01!" does), so the
+    builder generates a unique strong password per user.
+19. **A negative login must wait for its own response.** The previous error element is removed and re-rendered by
+    Angular on submit; `loginExpectingError` waits for the old element to go stale so the third wrong attempt is not
+    read as the second's message.
